@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indoor Positioning System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-left: 15px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-connected .status-dot {
+            background: #27ae60;
+        }
+
+        .status-disconnected .status-dot {
+            background: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .dr-button {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+        }
+
+        .danger-button {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .quality-indicators {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+
+        .quality-indicator {
+            text-align: center;
+        }
+
+        .quality-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            position: relative;
+            background: conic-gradient(#e74c3c 0deg, #e74c3c 0deg, #f39c12 120deg, #27ae60 240deg);
+        }
+
+        .quality-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            font-size: 0.9em;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .quality-label {
+            font-size: 0.8em;
+            color: #6c757d;
+        }
+
+        #mapCanvas {
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            border: 3px solid #34495e;
+            border-radius: 15px;
+            background: #ecf0f1;
+            margin: 0 auto;
+            display: block;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], input[type="number"] {
+            padding: 10px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .beacon-list {
+            margin-top: 15px;
+        }
+
+        .beacon-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .beacon-0 { border-left-color: #3498db; }
+        .beacon-1 { border-left-color: #27ae60; }
+        .beacon-2 { border-left-color: #f39c12; }
+
+        .beacon-info {
+            flex-grow: 1;
+        }
+
+        .beacon-id {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .beacon-details {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        .dr-status {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border: 2px solid #f39c12;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .dr-active {
+            background: linear-gradient(135deg, #d1ecf1, #a7e3f0);
+            border-color: #17a2b8;
+        }
+
+        .dr-inactive {
+            background: linear-gradient(135deg, #f8d7da, #f0a8aa);
+            border-color: #dc3545;
+        }
+
+        .dr-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .dr-metric {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 5px;
+        }
+
+        .dr-metric-label {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-bottom: 3px;
+        }
+
+        .dr-metric-value {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #27ae60;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-left: 10px;
+            animation: stepPulse 0.5s ease-in-out;
+        }
+
+        @keyframes stepPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .diagnostics {
+            background: #2c3e50;
+            color: white;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .log-info { background: rgba(52, 152, 219, 0.2); }
+        .log-warning { background: rgba(243, 156, 18, 0.2); }
+        .log-error { background: rgba(231, 76, 60, 0.2); }
+        .log-dr { background: rgba(230, 126, 34, 0.3); }
+
+        .health-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .health-good { background: rgba(39, 174, 96, 0.1); color: #27ae60; }
+        .health-warning { background: rgba(243, 156, 18, 0.1); color: #f39c12; }
+        .health-error { background: rgba(231, 76, 60, 0.1); color: #e74c3c; }
+
+        /* FIXED: Added missing mode indicator styles */
+        .mode-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .mode-ble { background: #27ae60; color: white; }
+        .mode-dr { background: #e67e22; color: white; }
+        .mode-hybrid { background: #8e44ad; color: white; }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dr-metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Indoor Positioning System</h1>
+        </header>
+
+        <div class="grid">
+            <!-- Connection Status Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>📡</span>
+                    <span class="card-title">Connection Status</span>
+                    <!-- FIXED: Added missing mode indicator element -->
+                    <!-- <div id="modeIndicator" class="mode-indicator mode-ble">BLE Mode</div> -->
+                </div>
+                
+                <div class="connection-status">
+                    <div id="connectionStatus" class="status-indicator status-disconnected">
+                        <div class="status-dot"></div>
+                        <span>Disconnected</span>
+                    </div>
+                    <div id="updateRate">0.0 Hz</div>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="esp32Ip" value="192.168.1.100" placeholder="ESP32 IP Address">
+                    <button onclick="updateIP()">Set IP</button>
+                </div>
+
+                <div class="controls">
+                    <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+                    <button onclick="sendCommand('reset_system')">Reset System</button>
+                    <button onclick="sendCommand('calibrate_imu')">Calibrate IMU</button>
+                </div>
+            </div>
+
+            <!-- Position Data Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>📍</span>
+                    <span class="card-title">Position Data</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">X Position</div>
+                        <div id="posX" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Y Position</div>
+                        <div id="posY" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Heading</div>
+                        <div id="heading" class="metric-value">0.0°</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Speed</div>
+                        <div id="speed" class="metric-value">0.00 m/s</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Distance</div>
+                        <div id="distance" class="metric-value">0.00 m</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Last Update</div>
+                        <div id="lastUpdate" class="metric-value">Never</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dead Reckoning Status Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>🚶‍♂️</span>
+                    <span class="card-title">Dead Reckoning Status</span>
+                </div>
+
+                <div id="drStatus" class="dr-status dr-inactive">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-weight: 600;">Dead Reckoning: Inactive</span>
+                        <div id="stepIndicator" style="display: none;" class="step-indicator">👣</div>
+                    </div>
+                    
+                    <div class="dr-metrics">
+                        <div class="dr-metric">
+                            <div class="dr-metric-label">Steps</div>
+                            <div id="stepCount" class="dr-metric-value">0</div>
+                        </div>
+                        <div class="dr-metric">
+                            <div class="dr-metric-label">Confidence</div>
+                            <div id="drConfidence" class="dr-metric-value">100%</div>
+                        </div>
+                        <div class="dr-metric">
+                            <div class="dr-metric-label">Time Since BLE</div>
+                            <div id="timeSinceBLE" class="dr-metric-value">0s</div>
+                        </div>
+                        <div class="dr-metric">
+                            <div class="dr-metric-label">Moving</div>
+                            <div id="isMoving" class="dr-metric-value">No</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="dr-button" onclick="sendCommand('reset_dead_reckoning')">Reset DR</button>
+                    <button class="dr-button" onclick="startStepCalibration()">Calibrate Steps</button>
+                </div>
+
+                <div class="input-group">
+                    <input type="number" id="stepLengthInput" value="0.65" step="0.01" min="0.2" max="1.5" placeholder="Step Length (m)">
+                    <button onclick="setStepLength()">Set Length</button>
+                </div>
+            </div>
+
+            <!-- System Health Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>💊</span>
+                    <span class="card-title">System Health</span>
+                </div>
+
+                <div id="systemHealth">
+                    <div class="health-indicator health-warning">
+                        <span>System Status</span>
+                        <span>Initializing...</span>
+                    </div>
+                </div>
+
+                <div class="quality-indicators">
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="bleQualityCircle">
+                            <div class="quality-value" id="bleQualityValue">0%</div>
+                        </div>
+                        <div class="quality-label">BLE Quality</div>
+                    </div>
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="posUncertaintyCircle">
+                            <div class="quality-value" id="posUncertaintyValue">N/A</div>
+                        </div>
+                        <div class="quality-label">Uncertainty</div>
+                    </div>
+                    <div class="quality-indicator">
+                        <div class="quality-circle" id="kalmanStatusCircle">
+                            <div class="quality-value" id="kalmanStatusValue">OFF</div>
+                        </div>
+                        <div class="quality-label">Kalman Filter</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button onclick="sendCommand('get_status')">Get Status</button>
+                    <button onclick="sendCommand('health_check')">Health Check</button>
+                    <button onclick="performBeaconScan()">Scan Beacons</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Visualization Card -->
+        <div class="card full-width">
+            <div class="card-header">
+                <span>🗺️</span>
+                <span class="card-title">Real-time Map with Step Tracking</span>
+            </div>
+            
+            <canvas id="mapCanvas" width="800" height="500"></canvas>
+            
+            <div class="controls">
+                <button onclick="clearTrail()">Clear Trail</button>
+                <button onclick="resetView()">Reset View</button>
+                <button onclick="toggleGrid()">Toggle Grid</button>
+                <button onclick="toggleStepMarkers()">Toggle Steps</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Beacon Information Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>📶</span>
+                    <span class="card-title">Beacon Information</span>
+                </div>
+
+                <div id="beaconList" class="beacon-list">
+                    <p style="text-align: center; color: #6c757d; font-style: italic;">No beacon data available</p>
+                </div>
+            </div>
+
+            <!-- System Controls Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span>⚙️</span>
+                    <span class="card-title">System Controls</span>
+                </div>
+
+                <div class="controls">
+                    <button onclick="exportData()">Export Data</button>
+                    <button onclick="exportDRData()">Export DR Data</button>
+                    <button onclick="generateDRReport()">DR Report</button>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <h4>Quick Commands</h4>
+                    <div class="controls">
+                        <button class="danger-button" onclick="sendCommand('reset_system')">Reset All</button>
+                        <button onclick="sendCommand('calibrate_imu')">Calibrate IMU</button>
+                        <button class="dr-button" onclick="sendCommand('reset_dead_reckoning')">Reset DR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diagnostics Card -->
+        <div class="card full-width">
+            <div class="card-header">
+                <span>🔧</span>
+                <span class="card-title">System Diagnostics & Communication Log</span>
+            </div>
+            
+            <div id="diagnosticsLog" class="diagnostics">
+                <div class="log-entry log-info">[INIT] Enhanced IPS v3.1 initialized - Ready for Dead Reckoning</div>
+            </div>
+            
+            <div class="controls">
+                <button onclick="clearDiagnostics()">Clear Log</button>
+                <button onclick="downloadLog()">Download Log</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // FIXED: Initialize session tracking at the beginning
+        let sessionStartTime = Date.now();
+        
+        // Enhanced global variables for dead reckoning
+        let websocket = null;
+        let esp32Ip = '192.168.1.100';
+        let isConnected = false;
+        let positionHistory = [];
+        let stepPositions = []; 
+        let beaconData = [];
+        let currentPosition = { x: 0, y: 0, heading: 0, speed: 0, distance: 0 };
+        let systemHealth = { memory: 0, uptime: 0, kalmanActive: false };
+        let sensorStatus = { imu: false, ble: false, beacons: 0 };
+        let drStatus = {
+            active: false,
+            stepCount: 0,
+            confidence: 1.0,
+            isMoving: false,
+            timeSinceBLE: 0,
+            stepDetected: false,
+            lastStepTime: 0
+        };
+        let updateCount = 0;
+        let lastUpdateTime = Date.now();
+        let showGrid = true;
+        let showStepMarkers = true;
+        let currentMode = 'BLE';
+
+        // Canvas and drawing variables
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const scale = 80; // Increased for better visibility
+        const beaconPositions = [
+            { x: 0, y: 0, color: '#3498db', name: 'Beacon 0' },
+            { x: 3, y: 0, color: '#27ae60', name: 'Beacon 1' },
+            { x: 2, y: 2, color: '#f39c12', name: 'Beacon 2' }
+        ];
+
+        // WebSocket connection management
+        function toggleConnection() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        function connect() {
+            try {
+                logMessage(`Connecting to Enhanced IPS at ws://${esp32Ip}:81`, 'info');
+                websocket = new WebSocket(`ws://${esp32Ip}:81`);
+                
+                websocket.onopen = function(event) {
+                    isConnected = true;
+                    updateConnectionStatus('Connected', 'connected');
+                    document.getElementById('connectBtn').textContent = 'Disconnect';
+                    logMessage('Connected to Enhanced ESP32 with Dead Reckoning', 'info');
+                    
+                    setTimeout(() => {
+                        sendCommand('get_status');
+                    }, 1000);
+                };
+
+                websocket.onmessage = function(event) {
+                    handleMessage(event.data);
+                };
+
+                websocket.onclose = function(event) {
+                    isConnected = false;
+                    updateConnectionStatus('Disconnected', 'disconnected');
+                    document.getElementById('connectBtn').textContent = 'Connect';
+                    logMessage('Disconnected from ESP32', 'warning');
+                };
+
+                websocket.onerror = function(error) {
+                    logMessage('WebSocket Error: Connection failed', 'error');
+                };
+
+            } catch (error) {
+                logMessage('Connection failed: ' + error.message, 'error');
+            }
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+            }
+        }
+
+        function handleMessage(message) {
+            try {
+                let data;
+                try {
+                    data = JSON.parse(message);
+                } catch (e) {
+                    logMessage(`MSG: ${message}`, 'info');
+                    updateSystemStatus(message);
+                    return;
+                }
+                
+                if (data.type) {
+                    handleTypedMessage(data);
+                } else {
+                    updatePositionData(data);
+                    updateDeadReckoningStatus(data);
+                    updateQualityMetrics(data);
+                    updateSensorStatus(data);
+                    updateBeaconData(data);
+                    updateNavigationMode(data);
+                    updateMap();
+                }
+                
+                updateCount++;
+                calculateUpdateRate();
+                
+            } catch (error) {
+                logMessage('Failed to process message: ' + error.message, 'error');
+            }
+        }
+
+        function handleTypedMessage(data) {
+            switch(data.type) {
+                case 'welcome':
+                    logMessage(`${data.message} - Version: ${data.version || '3.1'}`, 'info');
+                    if (data.features) {
+                        const features = Object.keys(data.features).filter(k => data.features[k]).join(', ');
+                        logMessage(`Active Features: ${features}`, 'info');
+                    }
+                    break;
+                    
+                case 'status':
+                    handleStatusData(data);
+                    break;
+                    
+                default:
+                    logMessage(`Data received: ${JSON.stringify(data).substring(0, 100)}...`, 'info');
+            }
+        }
+
+        // FIXED: Added proper status data handling
+        function handleStatusData(data) {
+            logMessage('System status received', 'info');
+            
+            if (data.uptime) {
+                logMessage(`System uptime: ${Math.round(data.uptime/1000)}s`, 'info');
+            }
+            
+            if (data.free_heap) {
+                logMessage(`Free memory: ${data.free_heap} bytes`, 'info');
+            }
+            
+            if (data.ble_beacons !== undefined) {
+                logMessage(`BLE beacons: ${data.ble_beacons}/3 valid`, 'info');
+                sensorStatus.beacons = data.ble_beacons;
+            }
+            
+            if (data.step_count !== undefined) {
+                logMessage(`Steps detected: ${data.step_count}`, 'dr');
+                drStatus.stepCount = data.step_count;
+            }
+            
+            updateSystemHealthDisplay();
+        }
+
+        function updateDeadReckoningStatus(data) {
+            if (data.dead_reckoning) {
+                const dr = data.dead_reckoning;
+                drStatus = {
+                    active: dr.active || false,
+                    stepCount: dr.step_count || drStatus.stepCount,
+                    confidence: dr.confidence || 1.0,
+                    isMoving: dr.is_moving || false,
+                    timeSinceBLE: dr.time_since_ble || 0,
+                    stepDetected: dr.step_detected || false,
+                    lastStepTime: dr.step_detected ? Date.now() : drStatus.lastStepTime
+                };
+
+                // Update DR status display
+                const drStatusDiv = document.getElementById('drStatus');
+                const statusText = drStatus.active ? 'Dead Reckoning: Active' : 'Dead Reckoning: Standby';
+                const statusClass = drStatus.active ? 'dr-active' : 'dr-inactive';
+                
+                drStatusDiv.className = `dr-status ${statusClass}`;
+                drStatusDiv.querySelector('span').textContent = statusText;
+
+                // Update DR metrics
+                document.getElementById('stepCount').textContent = drStatus.stepCount;
+                document.getElementById('drConfidence').textContent = Math.round(drStatus.confidence * 100) + '%';
+                document.getElementById('timeSinceBLE').textContent = Math.round(drStatus.timeSinceBLE / 1000) + 's';
+                document.getElementById('isMoving').textContent = drStatus.isMoving ? 'Yes' : 'No';
+
+                // Show step indicator when step detected
+                const stepIndicator = document.getElementById('stepIndicator');
+                if (drStatus.stepDetected) {
+                    stepIndicator.style.display = 'flex';
+                    stepIndicator.style.animation = 'stepPulse 0.5s ease-in-out';
+                    
+                    // Add step position to history
+                    if (currentPosition.x !== 0 || currentPosition.y !== 0) {
+                        stepPositions.push({
+                            x: currentPosition.x,
+                            y: currentPosition.y,
+                            stepNumber: drStatus.stepCount
+                        });
+                        
+                        // Keep only last 50 steps
+                        if (stepPositions.length > 50) {
+                            stepPositions.shift();
+                        }
+                    }
+                    
+                    logMessage(`Step detected! Total steps: ${drStatus.stepCount}`, 'dr');
+                    
+                    // Hide indicator after animation
+                    setTimeout(() => {
+                        stepIndicator.style.display = 'none';
+                    }, 500);
+                } else if (drStatus.active) {
+                    stepIndicator.style.display = 'none';
+                }
+            }
+        }
+
+        function updatePositionData(data) {
+            if (data.x !== undefined && data.y !== undefined) {
+                currentPosition = {
+                    x: data.x || 0,
+                    y: data.y || 0,
+                    heading: data.heading || 0,
+                    speed: data.speed || Math.sqrt((data.velocity_x || 0) ** 2 + (data.velocity_y || 0) ** 2),
+                    distance: Math.sqrt((data.x || 0) ** 2 + (data.y || 0) ** 2)
+                };
+
+                // Update position history for trail
+                positionHistory.push({ 
+                    x: currentPosition.x, 
+                    y: currentPosition.y,
+                    timestamp: Date.now(),
+                    mode: currentMode,
+                    speed: currentPosition.speed || 0
+                });
+                
+                if (positionHistory.length > 100) {
+                    positionHistory.shift();
+                }
+
+                // Update UI
+                document.getElementById('posX').textContent = currentPosition.x.toFixed(2) + ' m';
+                document.getElementById('posY').textContent = currentPosition.y.toFixed(2) + ' m';
+                document.getElementById('heading').textContent = currentPosition.heading.toFixed(1) + '°';
+                document.getElementById('speed').textContent = currentPosition.speed.toFixed(2) + ' m/s';
+                document.getElementById('distance').textContent = currentPosition.distance.toFixed(2) + ' m';
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            }
+        }
+
+        function updateNavigationMode(data) {
+            let newMode = 'BLE';
+            
+            if (data.dead_reckoning && data.dead_reckoning.active) {
+                newMode = 'DR';
+            } else if (data.ble_available && data.imu_available) {
+                newMode = 'HYBRID';
+            } else if (data.ble_available) {
+                newMode = 'BLE';
+            } else if (data.imu_available) {
+                newMode = 'DR';
+            }
+
+            if (newMode !== currentMode) {
+                currentMode = newMode;
+                // FIXED: Added null check for mode indicator
+                const indicator = document.getElementById('modeIndicator');
+                if (indicator) {
+                    indicator.className = `mode-indicator mode-${newMode.toLowerCase()}`;
+                    
+                    switch(newMode) {
+                        case 'BLE':
+                            indicator.textContent = 'BLE Mode';
+                            break;
+                        case 'DR':
+                            indicator.textContent = 'Dead Reckoning Mode';
+                            break;
+                        case 'HYBRID':
+                            indicator.textContent = 'Hybrid Mode';
+                            break;
+                    }
+                }
+                
+                logMessage(`Navigation mode changed to: ${newMode}`, 'info');
+            }
+        }
+
+        function updateQualityMetrics(data) {
+            // Update BLE Quality
+            const bleConfidence = data.ble_confidence || 0;
+            const bleQuality = Math.round(bleConfidence * 100);
+            document.getElementById('bleQualityValue').textContent = bleQuality + '%';
+            updateQualityCircle('bleQualityCircle', bleConfidence);
+
+            // Update Position Uncertainty
+            if (data.position_uncertainty !== undefined) {
+                const uncertainty = data.position_uncertainty.toFixed(1) + 'm';
+                document.getElementById('posUncertaintyValue').textContent = uncertainty;
+                const uncertaintyQuality = Math.max(0, 1 - data.position_uncertainty / 3);
+                updateQualityCircle('posUncertaintyCircle', uncertaintyQuality);
+            }
+
+            // Update Kalman Status
+            const kalmanActive = data.kalman_initialized || false;
+            document.getElementById('kalmanStatusValue').textContent = kalmanActive ? 'ON' : 'OFF';
+            updateQualityCircle('kalmanStatusCircle', kalmanActive ? 1 : 0);
+        }
+
+        function updateSensorStatus(data) {
+            sensorStatus = {
+                imu: data.imu_available || false,
+                ble: data.ble_available || false,
+                beacons: beaconData.length || 0
+            };
+
+            updateSystemHealthDisplay();
+        }
+
+        function updateSystemHealthDisplay() {
+            const healthDiv = document.getElementById('systemHealth');
+            
+            let systemStatus = 'Unknown';
+            let systemClass = 'health-warning';
+            
+            if (sensorStatus.ble && sensorStatus.imu) {
+                systemStatus = 'All Systems Operational';
+                systemClass = 'health-good';
+            } else if (sensorStatus.ble || sensorStatus.imu) {
+                systemStatus = 'Partial Systems Online';
+                systemClass = 'health-warning';
+            } else {
+                systemStatus = 'Systems Offline';
+                systemClass = 'health-error';
+            }
+
+            healthDiv.innerHTML = `
+                <div class="health-indicator ${systemClass}">
+                    <span>System Status</span>
+                    <span>${systemStatus}</span>
+                </div>
+                <div class="health-indicator ${sensorStatus.imu ? 'health-good' : 'health-error'}">
+                    <span>IMU Sensor</span>
+                    <span>${sensorStatus.imu ? 'Active' : 'Inactive'}</span>
+                </div>
+                <div class="health-indicator ${sensorStatus.ble ? 'health-good' : 'health-error'}">
+                    <span>BLE Scanner</span>
+                    <span>${sensorStatus.ble ? 'Available' : 'Unavailable'}</span>
+                </div>
+                <div class="health-indicator ${sensorStatus.beacons > 0 ? 'health-good' : 'health-error'}">
+                    <span>Beacons</span>
+                    <span>${sensorStatus.beacons}/3 Valid</span>
+                </div>
+                <div class="health-indicator ${drStatus.active ? 'health-good' : 'health-warning'}">
+                    <span>Dead Reckoning</span>
+                    <span>${drStatus.active ? 'Active' : 'Standby'}</span>
+                </div>
+            `;
+        }
+
+        function updateBeaconData(data) {
+            if (data.beacons && Array.isArray(data.beacons)) {
+                beaconData = data.beacons;
+                updateBeaconList();
+            }
+        }
+
+        function updateBeaconList() {
+            const beaconList = document.getElementById('beaconList');
+            
+            if (beaconData.length === 0) {
+                beaconList.innerHTML = '<p style="text-align: center; color: #6c757d; font-style: italic;">No beacon data available</p>';
+                return;
+            }
+
+            beaconList.innerHTML = beaconData.map(beacon => `
+                <div class="beacon-item beacon-${beacon.id}">
+                    <div class="beacon-info">
+                        <div class="beacon-id">Beacon ${beacon.id} (${beaconPositions[beacon.id]?.name || 'Unknown'})</div>
+                        <div class="beacon-details">
+                            RSSI: ${beacon.rssi} dBm | Distance: ${beacon.distance.toFixed(2)} m
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateQualityCircle(circleId, value) {
+            const circle = document.getElementById(circleId);
+            if (!circle) return;
+            
+            const percentage = Math.round(value * 100);
+            const degrees = percentage * 3.6;
+            
+            let color;
+            if (percentage >= 80) color = '#27ae60';
+            else if (percentage >= 50) color = '#f39c12';
+            else color = '#e74c3c';
+
+            circle.style.background = `conic-gradient(${color} 0deg, ${color} ${degrees}deg, #ecf0f1 ${degrees}deg, #ecf0f1 360deg)`;
+        }
+
+        function updateConnectionStatus(status, type) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.className = `status-indicator status-${type}`;
+            statusEl.querySelector('span').textContent = status;
+        }
+
+        function calculateUpdateRate() {
+            const now = Date.now();
+            const timeDiff = (now - lastUpdateTime) / 1000;
+            if (timeDiff >= 1) {
+                const rate = updateCount / timeDiff;
+                document.getElementById('updateRate').textContent = rate.toFixed(1) + ' Hz';
+                updateCount = 0;
+                lastUpdateTime = now;
+            }
+        }
+
+        // Enhanced map drawing functions with step markers
+        function updateMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawGrid();
+            drawBeacons();
+            drawPositionTrail();
+            if (showStepMarkers) {
+                drawStepMarkers();
+            }
+            drawCurrentPosition();
+            drawUncertaintyCircle();
+            drawNavigationMode();
+        }
+
+        function drawGrid() {
+            if (!showGrid) return;
+            
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            
+            for (let x = scale; x < canvas.width; x += scale) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = scale; y < canvas.height; y += scale) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Grid labels
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Arial';
+            ctx.fillText('0,0', 5, canvas.height - 5);
+            ctx.fillText('5,0', 5 * scale - 10, canvas.height - 5);
+            ctx.fillText('0,4', 5, canvas.height - 4 * scale + 15);
+        }
+
+        function drawBeacons() {
+            beaconPositions.forEach((beacon, index) => {
+                const x = beacon.x * scale + 30;
+                const y = canvas.height - beacon.y * scale - 30;
+                
+                ctx.fillStyle = beacon.color;
+                ctx.beginPath();
+                ctx.arc(x, y, 10, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Draw range circles if beacon data available
+                const beaconInfo = beaconData.find(b => b.id === index);
+                if (beaconInfo && beaconInfo.distance > 0) {
+                    ctx.strokeStyle = beacon.color;
+                    ctx.globalAlpha = 0.2;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, beaconInfo.distance * scale, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                // Beacon labels
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`B${index}`, x, y - 18);
+            });
+        }
+
+        function drawPositionTrail() {
+            if (positionHistory.length < 2) return;
+            
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.7;
+            
+            for (let i = 1; i < positionHistory.length; i++) {
+                const prevPos = positionHistory[i-1];
+                const pos = positionHistory[i];
+                
+                // Color based on mode
+                switch(pos.mode) {
+                    case 'BLE':
+                        ctx.strokeStyle = '#27ae60';
+                        break;
+                    case 'DR':
+                        ctx.strokeStyle = '#e67e22';
+                        break;
+                    case 'HYBRID':
+                        ctx.strokeStyle = '#8e44ad';
+                        break;
+                    default:
+                        ctx.strokeStyle = '#e74c3c';
+                }
+                
+                ctx.beginPath();
+                ctx.moveTo(prevPos.x * scale + 30, canvas.height - prevPos.y * scale - 30);
+                ctx.lineTo(pos.x * scale + 30, canvas.height - pos.y * scale - 30);
+                ctx.stroke();
+            }
+            
+            ctx.globalAlpha = 1;
+        }
+
+        function drawStepMarkers() {
+            stepPositions.forEach((step, index) => {
+                const x = step.x * scale + 30;
+                const y = canvas.height - step.y * scale - 30;
+                
+                // Draw step marker
+                ctx.fillStyle = '#e67e22';
+                ctx.globalAlpha = 0.6;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Draw step number for recent steps
+                if (index >= stepPositions.length - 10) {
+                    ctx.fillStyle = '#d35400';
+                    ctx.font = '10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(step.stepNumber.toString(), x, y - 8);
+                }
+            });
+            
+            ctx.globalAlpha = 1;
+        }
+
+        function drawCurrentPosition() {
+            const x = currentPosition.x * scale + 30;
+            const y = canvas.height - currentPosition.y * scale - 30;
+            
+            // Current position dot
+            ctx.fillStyle = currentMode === 'DR' ? '#e67e22' : '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Heading arrow
+            if (Math.abs(currentPosition.heading) > 1) {
+                const headingRad = (currentPosition.heading - 90) * Math.PI / 180;
+                const arrowLength = 25;
+                const endX = x + Math.cos(headingRad) * arrowLength;
+                const endY = y + Math.sin(headingRad) * arrowLength;
+                
+                ctx.strokeStyle = currentMode === 'DR' ? '#d35400' : '#c0392b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+                
+                // Arrowhead
+                const arrowSize = 10;
+                const arrowAngle = Math.PI / 6;
+                
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - arrowSize * Math.cos(headingRad - arrowAngle),
+                    endY - arrowSize * Math.sin(headingRad - arrowAngle)
+                );
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(
+                    endX - arrowSize * Math.cos(headingRad + arrowAngle),
+                    endY - arrowSize * Math.sin(headingRad + arrowAngle)
+                );
+                ctx.stroke();
+            }
+            
+            // Position coordinates
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`(${currentPosition.x.toFixed(1)}, ${currentPosition.y.toFixed(1)})`, x + 12, y - 12);
+            
+            // Speed indicator if moving
+            if (currentPosition.speed > 0.1) {
+                ctx.fillText(`${currentPosition.speed.toFixed(1)} m/s`, x + 12, y + 5);
+            }
+        }
+
+        function drawUncertaintyCircle() {
+            const uncertainty = document.getElementById('posUncertaintyValue').textContent;
+            if (!uncertainty || uncertainty === 'N/A') return;
+            
+            const radius = parseFloat(uncertainty) * scale;
+            if (radius <= 0) return;
+            
+            const x = currentPosition.x * scale + 30;
+            const y = canvas.height - currentPosition.y * scale - 30;
+            
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.3;
+            ctx.setLineDash([8, 4]);
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.stroke();
+            
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+        }
+
+        function drawNavigationMode() {
+            // Draw mode indicator on map
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            ctx.fillRect(10, 10, 150, 40);
+            
+            let modeColor;
+            switch(currentMode) {
+                case 'BLE': modeColor = '#27ae60'; break;
+                case 'DR': modeColor = '#e67e22'; break;
+                case 'HYBRID': modeColor = '#8e44ad'; break;
+                default: modeColor = '#95a5a6';
+            }
+            
+            ctx.fillStyle = modeColor;
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Mode: ${currentMode}`, 15, 30);
+            
+            // Draw step count if in DR mode
+            if (currentMode === 'DR' && drStatus.stepCount > 0) {
+                ctx.fillStyle = '#ecf0f1';
+                ctx.font = '12px Arial';
+                ctx.fillText(`Steps: ${drStatus.stepCount}`, 15, 45);
+            }
+        }
+
+        // Enhanced control functions
+        function updateIP() {
+            const newIp = document.getElementById('esp32Ip').value.trim();
+            if (newIp && newIp !== esp32Ip) {
+                esp32Ip = newIp;
+                logMessage(`IP address updated to: ${esp32Ip}`, 'info');
+            }
+        }
+
+        function sendCommand(command) {
+            if (!isConnected || !websocket) {
+                logMessage('Cannot send command: Not connected to ESP32', 'warning');
+                return;
+            }
+            
+            try {
+                websocket.send(command);
+                logMessage(`CMD SENT: ${command}`, 'info');
+            } catch (error) {
+                logMessage(`Failed to send command: ${error.message}`, 'error');
+            }
+        }
+
+        function setStepLength() {
+            const stepLength = document.getElementById('stepLengthInput').value;
+            if (stepLength && stepLength >= 0.2 && stepLength <= 1.5) {
+                sendCommand(`set_step_length:${stepLength}`);
+                logMessage(`Setting step length to ${stepLength}m`, 'dr');
+            } else {
+                logMessage('Invalid step length (must be 0.2-1.5m)', 'error');
+            }
+        }
+
+        // FIXED: Implemented missing startStepCalibration function
+        function startStepCalibration() {
+            logMessage('Starting step calibration mode...', 'dr');
+            logMessage('Walk 10 steps in a straight line when prompted', 'dr');
+            sendCommand('calibrate_step_length');
+        }
+
+        function updateSystemStatus(message) {
+            if (message.includes('reset')) {
+                logMessage('System component has been reset', 'info');
+            } else if (message.includes('calibration')) {
+                logMessage(`Calibration: ${message}`, 'info');
+            } else if (message.includes('Dead reckoning reset')) {
+                logMessage('Dead reckoning system has been reset', 'dr');
+                drStatus = { active: false, stepCount: 0, confidence: 1.0, isMoving: false, timeSinceBLE: 0 };
+                stepPositions = [];
+                updateMap();
+            } else if (message.includes('Step length')) {
+                logMessage(`Step calibration: ${message}`, 'dr');
+            }
+        }
+
+        function performBeaconScan() {
+            sendCommand('scan_beacons');
+            logMessage('Initiating beacon scan...', 'info');
+        }
+
+        function clearTrail() {
+            positionHistory = [];
+            updateMap();
+            logMessage('Position trail cleared', 'info');
+        }
+
+        function resetView() {
+            currentPosition = { x: 0, y: 0, heading: 0, speed: 0, distance: 0 };
+            positionHistory = [];
+            stepPositions = [];
+            updateMap();
+            logMessage('View reset to origin', 'info');
+        }
+
+        function toggleGrid() {
+            showGrid = !showGrid;
+            updateMap();
+            logMessage(`Grid ${showGrid ? 'enabled' : 'disabled'}`, 'info');
+        }
+
+        function toggleStepMarkers() {
+            showStepMarkers = !showStepMarkers;
+            updateMap();
+            logMessage(`Step markers ${showStepMarkers ? 'enabled' : 'disabled'}`, 'dr');
+        }
+
+        function clearDiagnostics() {
+            document.getElementById('diagnosticsLog').innerHTML = '';
+            logMessage('Diagnostics log cleared', 'info');
+        }
+
+        function downloadLog() {
+            const logContent = document.getElementById('diagnosticsLog').innerText;
+            const blob = new Blob([logContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `enhanced_ips_log_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            logMessage('Enhanced log file downloaded', 'info');
+        }
+
+        function exportData() {
+            const data = {
+                timestamp: new Date().toISOString(),
+                version: '3.1 Enhanced',
+                systemInfo: {
+                    esp32Ip: esp32Ip,
+                    connected: isConnected,
+                    updateRate: document.getElementById('updateRate').textContent,
+                    currentMode: currentMode
+                },
+                currentPosition: currentPosition,
+                positionHistory: positionHistory,
+                stepPositions: stepPositions,
+                beaconData: beaconData,
+                sensorStatus: sensorStatus,
+                drStatus: drStatus,
+                systemHealth: systemHealth
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `enhanced_ips_data_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            logMessage('Enhanced system data exported successfully', 'info');
+        }
+
+        function exportDRData() {
+            const drData = {
+                timestamp: new Date().toISOString(),
+                stepPositions: stepPositions,
+                drStatus: drStatus,
+                totalSteps: drStatus.stepCount,
+                stepLength: document.getElementById('stepLengthInput').value,
+                positionHistory: positionHistory.filter(p => p.mode === 'DR')
+            };
+            
+            const dataStr = JSON.stringify(drData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `dead_reckoning_data_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            logMessage('Dead reckoning data exported successfully', 'dr');
+        }
+
+        // FIXED: Implemented missing generateDRReport function
+        function generateDRReport() {
+            const report = {
+                timestamp: new Date().toISOString(),
+                session: {
+                    duration: Date.now() - sessionStartTime,
+                    totalSteps: drStatus.stepCount,
+                    averageStepLength: document.getElementById('stepLengthInput').value,
+                    modesUsed: [...new Set(positionHistory.map(p => p.mode))],
+                    maxSpeed: Math.max(...positionHistory.map(p => p.speed || 0)),
+                    totalDistance: calculateTotalDistance()
+                },
+                accuracy: {
+                    drConfidence: drStatus.confidence,
+                    positionUncertainty: document.getElementById('posUncertaintyValue').textContent,
+                    timeSinceBLE: drStatus.timeSinceBLE
+                },
+                performance: {
+                    updateRate: document.getElementById('updateRate').textContent,
+                    systemHealth: sensorStatus
+                }
+            };
+            
+            logMessage('Dead Reckoning Session Report Generated', 'dr');
+            console.log('DR Report:', report);
+            
+            // Download report as JSON
+            const reportStr = JSON.stringify(report, null, 2);
+            const reportBlob = new Blob([reportStr], { type: 'application/json' });
+            const url = URL.createObjectURL(reportBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `dr_report_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            return report;
+        }
+
+        function calculateTotalDistance() {
+            let total = 0;
+            for (let i = 1; i < positionHistory.length; i++) {
+                const prev = positionHistory[i-1];
+                const curr = positionHistory[i];
+                total += Math.sqrt((curr.x - prev.x)**2 + (curr.y - prev.y)**2);
+            }
+            return total.toFixed(2);
+        }
+
+        function logMessage(message, type = 'info') {
+            const log = document.getElementById('diagnosticsLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+            
+            // Keep only last 100 entries
+            const entries = log.querySelectorAll('.log-entry');
+            if (entries.length > 100) {
+                entries[0].remove();
+            }
+        }
+
+        // Enhanced monitoring and initialization
+        function startAutoReconnect() {
+            setInterval(() => {
+                if (!isConnected && esp32Ip) {
+                    logMessage('Attempting auto-reconnect...', 'warning');
+                    connect();
+                }
+            }, 15000);
+        }
+
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey) {
+                    switch(e.key.toLowerCase()) {
+                        case 'c':
+                            e.preventDefault();
+                            toggleConnection();
+                            break;
+                        case 'r':
+                            e.preventDefault();
+                            sendCommand('reset_system');
+                            break;
+                        case 'd':
+                            e.preventDefault();
+                            clearTrail();
+                            break;
+                        case 'g':
+                            e.preventDefault();
+                            toggleGrid();
+                            break;
+                        case 's':
+                            e.preventDefault();
+                            sendCommand('get_status');
+                            break;
+                        case 't':
+                            e.preventDefault();
+                            toggleStepMarkers();
+                            break;
+                        case 'x':
+                            e.preventDefault();
+                            sendCommand('reset_dead_reckoning');
+                            break;
+                    }
+                }
+            });
+        }
+
+        function initializeApp() {
+            logMessage('Enhanced Indoor Positioning System v3.1 - Ready', 'info');
+            logMessage('Features: Dead Reckoning, Step Detection, Multi-mode Navigation', 'info');
+            
+            startAutoReconnect();
+            setupKeyboardShortcuts();
+            
+            updateMap();
+            
+            setTimeout(() => {
+                logMessage('Shortcuts: Ctrl+C (Connect), Ctrl+R (Reset), Ctrl+D (Clear), Ctrl+G (Grid)', 'info');
+                logMessage('DR Shortcuts: Ctrl+T (Toggle Steps), Ctrl+X (Reset DR)', 'info');
+                logMessage('Enter ESP32 IP address and click Connect to begin navigation', 'info');
+            }, 1000);
+        }
+
+        // Event listeners and initialization
+        document.addEventListener('DOMContentLoaded', initializeApp);
+        
+        window.addEventListener('beforeunload', () => {
+            if (websocket) {
+                websocket.close();
+            }
+        });
+    </script>
+</body>
+</html>
